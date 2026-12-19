@@ -33,7 +33,7 @@ jobs:
           gradle-version: '8.9'
 
       - name: Extract project
-        run: unzip -q BatchCopyFiles_V4_0_Alpha4_Source.zip
+        run: unzip -q BatchCopyFiles_V4_0_Alpha4_SelectionFix_Source.zip
 
       - name: Build APK
         run: gradle -p BatchCopyFiles :app:assembleDebug
