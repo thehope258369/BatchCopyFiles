@@ -52,9 +52,13 @@ jobs:
           ALIGNED_APK="$RUNNER_TEMP/app-aligned.apk"
           OUTPUT_APK="BatchCopyFiles/app/build/outputs/apk/debug/BatchCopyFiles-release.apk"
 
-          printf '%s' "$SIGNING_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$KEYSTORE"
+          printf '%s' "$SIGNING_KEYSTORE_BASE64" | tr -cd 'A-Za-z0-9+/=' | base64 --decode > "$KEYSTORE"
           chmod 600 "$KEYSTORE"
+keytool -list -keystore "$KEYSTORE" \
+  -storepass "$SIGNING_STORE_PASSWORD" \
+  -alias "$SIGNING_KEY_ALIAS" >/dev/null
 
+echo "KEYSTORE_VALID"
           zipalign -f -v 4 "$INPUT_APK" "$ALIGNED_APK"
 
           apksigner sign \
