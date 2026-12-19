@@ -54,14 +54,16 @@ jobs:
 
           printf '%s' "$SIGNING_KEYSTORE_BASE64" | tr -cd 'A-Za-z0-9+/=' | base64 --decode > "$KEYSTORE"
           chmod 600 "$KEYSTORE"
-keytool -list -keystore "$KEYSTORE" \
-  -storepass "$SIGNING_STORE_PASSWORD" \
-  -alias "$SIGNING_KEY_ALIAS" >/dev/null
 
-echo "KEYSTORE_VALID"
-          zipalign -f -v 4 "$INPUT_APK" "$ALIGNED_APK"
+          keytool -list -keystore "$KEYSTORE" \
+            -storepass "$SIGNING_STORE_PASSWORD" \
+            -alias "$SIGNING_KEY_ALIAS" >/dev/null
 
-          apksigner sign \
+          echo "KEYSTORE_VALID"
+
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f -v 4 "$INPUT_APK" "$ALIGNED_APK"
+
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign \
             --ks "$KEYSTORE" \
             --ks-key-alias "$SIGNING_KEY_ALIAS" \
             --ks-pass env:SIGNING_STORE_PASSWORD \
@@ -69,7 +71,7 @@ echo "KEYSTORE_VALID"
             --out "$OUTPUT_APK" \
             "$ALIGNED_APK"
 
-          apksigner verify --verbose --print-certs "$OUTPUT_APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$OUTPUT_APK"
 
           rm -f "$KEYSTORE"
 
