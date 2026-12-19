@@ -38,8 +38,40 @@ jobs:
       - name: Build APK
         run: gradle -p BatchCopyFiles :app:assembleDebug
 
+      - name: Sign APK with permanent key
+        env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          set -e
+
+          KEYSTORE="$RUNNER_TEMP/BatchCopyFiles-release.jks"
+          INPUT_APK="BatchCopyFiles/app/build/outputs/apk/debug/app-debug.apk"
+          ALIGNED_APK="$RUNNER_TEMP/app-aligned.apk"
+          OUTPUT_APK="BatchCopyFiles/app/build/outputs/apk/debug/BatchCopyFiles-release.apk"
+
+          echo "$SIGNING_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
+          chmod 600 "$KEYSTORE"
+
+          zipalign -f -v 4 "$INPUT_APK" "$ALIGNED_APK"
+
+          apksigner sign \
+            --ks "$KEYSTORE" \
+            --ks-key-alias "$SIGNING_KEY_ALIAS" \
+            --ks-pass env:SIGNING_STORE_PASSWORD \
+            --key-pass env:SIGNING_KEY_PASSWORD \
+            --out "$OUTPUT_APK" \
+            "$ALIGNED_APK"
+
+          apksigner verify --verbose --print-certs "$OUTPUT_APK"
+
+          rm -f "$KEYSTORE"
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: BatchCopyFiles-APK
-          path: BatchCopyFiles/app/build/outputs/apk/debug/app-debug.apk
+          name: BatchCopyFiles-release-APK
+          path: BatchCopyFiles/app/build/outputs/apk/debug/BatchCopyFiles-release.apk
+          if-no-files-found: error
